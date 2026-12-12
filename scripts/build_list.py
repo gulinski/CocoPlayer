@@ -39,7 +39,9 @@ def youtube(pl):
     try:
         out = subprocess.run(["yt-dlp", "--flat-playlist", "--print", "id",
                               "https://www.youtube.com/playlist?list=" + pid],
-                             capture_output=True, text=True, timeout=300, check=True).stdout
+                             capture_output=True, text=True, timeout=300)
+        if out.returncode: print("yt-dlp:", out.stderr[-500:], file=sys.stderr)
+        out = out.stdout
         ids = [l.strip() for l in out.splitlines() if l.strip()]
         if ids:
             return ["https://www.youtube.com/watch?v=" + i for i in ids]

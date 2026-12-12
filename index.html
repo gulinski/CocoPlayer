@@ -376,6 +376,24 @@ async function seed(){
     const fresh=extractLinks(txt).filter(l=>{const p=parse(l);return p&&!have.has(norm(p))&&!rm.has(norm(p))});
     if(fresh.length){const n=addMany(fresh.join('\n'),{silent:true,prepend:true});if(n)toast(`${n} new from your feeds`)}}catch{}}
 
+// YouTube playlists from feeds.json: read the video list through the YouTube player itself (no API key needed)
+async function ytFeeds(){
+  let cfg;try{const r=await fetch('feeds.json',{cache:'no-store'});if(!r.ok)return;cfg=await r.json()}catch{return}
+  const pls=(cfg.youtube_playlists||[]).map(s=>(String(s).match(/[?&]list=([\w-]+)/)||[,s])[1]).filter(Boolean);if(!pls.length)return;
+  const last=load('player.ytfeed.v1',0);if(Date.now()-last<30*60*1000)return;
+  await yt();
+  for(const list of pls){
+    const ids=await new Promise(ok=>{const box=document.createElement('div');box.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;left:-9999px';
+      const d=document.createElement('div');box.appendChild(d);document.body.appendChild(box);let done=false;
+      const fin=v=>{if(done)return;done=true;try{p.destroy()}catch{}box.remove();ok(v)};
+      const p=new YT.Player(d,{width:1,height:1,playerVars:{listType:'playlist',list,autoplay:0,mute:1},events:{
+        onReady:e=>{let n=0;const iv=setInterval(()=>{const pl=e.target.getPlaylist();if((pl&&pl.length)||++n>25){clearInterval(iv);fin(pl||[])}},300)},onError:()=>fin([])}});
+      setTimeout(()=>fin([]),15000)});
+    const rm=new Set(removed),have=new Set(items.map(norm));
+    const fresh=ids.map(v=>'https://www.youtube.com/watch?v='+v).filter(u=>{const k=norm(parse(u));return !have.has(k)&&!rm.has(k)});
+    if(fresh.length){const n=addMany(fresh.join('\n'),{silent:true,prepend:true});if(n)toast(`${n} new from your YouTube playlist`)}}
+  save('player.ytfeed.v1',Date.now())}
+
 // ---------- events ----------
 $('#list').addEventListener('click',e=>{
   const li=e.target.closest('li.it');if(!li)return;const id=li.dataset.id;const a=e.target.closest('[data-a]')?.dataset.a;
@@ -400,7 +418,7 @@ $('#addLive').onclick=()=>{addMany('https://www.nts.live/1\nhttps://www.nts.live
 window.addEventListener('hashchange',checkHash);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)seed()});
 
-render();checkHash().then(seed).then(enrichAll);
+render();checkHash().then(seed).then(ytFeeds).then(enrichAll);
 if(!items.length)setTimeout(()=>{},0);
 }
 </script>
