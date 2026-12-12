@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Player</title>
+<meta name="description" content="Personal player for Mixcloud, NTS, SoundCloud, Bandcamp and YouTube links.">
+<meta name="theme-color" content="#111214">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#111214;--panel:#1a1b1f;--line:#2a2b31;--ink:#ecebe6;--dim:#8d8c87;--acc:#ff5a36;
+--yt:#ff3b3b;--mc:#5b8cff;--nts:#e8e8e8;--bc:#3bb3c3;--sc:#ff7a1a;--live:#38d36b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Space Grotesk",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:#44454d}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}
+.wrap{max-width:1100px;margin:0 auto;padding:12px 14px 40px}
+header{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:4px 0 12px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+h1 b{color:var(--acc)}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:10px}
+#stage{background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+#stage .embed{width:100%;display:block;border:0}
+#stage .yt{aspect-ratio:16/9;width:100%}
+#stage .yt iframe{width:100%;height:100%;display:block}
+#empty{padding:28px 18px;color:var(--dim);text-align:center}
+.bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.now{flex:1 1 220px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.ctl{display:flex;gap:6px}
+.ctl button{width:48px;padding:0;font-size:18px}
+.tog{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:14px;min-height:44px}
+.tog input{width:18px;height:18px;accent-color:var(--acc)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px}
+#q{flex:1 1 200px;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chip{min-height:36px;border-radius:999px;font-size:14px;flex:none;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}
+ol{list-style:none;margin:0;padding:0}
+li.it{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border-radius:12px;cursor:pointer}
+li.it:hover{background:var(--panel)}
+li.it.cur{background:var(--panel);box-shadow:inset 3px 0 0 var(--acc)}
+li.it.done .t{color:var(--dim)}
+.th{width:56px;height:56px;border-radius:8px;background:#222 center/cover no-repeat;display:grid;place-items:center;font-size:12px;font-weight:700;color:#111}
+.t{font-weight:500;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+.m{font-size:13px;color:var(--dim);display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.src{font-weight:700}
+.warn{color:#ffb84d}
+.acts{display:flex;gap:4px}
+.acts button{width:40px;min-height:40px;padding:0;border-color:transparent;background:transparent;color:var(--dim);font-size:16px}
+.acts button:hover{color:var(--ink);border-color:var(--line)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(640px,94vw);padding:18px}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 6px;font-size:20px}
+dialog p{color:var(--dim);margin:6px 0 12px;font-size:14px}
+textarea{width:100%;min-height:180px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;resize:vertical}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#111;padding:10px 16px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+.ext{padding:22px 18px;text-align:center}
+.ext a{color:var(--acc)}
+@media(max-width:600px){h1{font-size:19px}.hide-s{display:none}li.it{grid-template-columns:48px minmax(0,1fr) auto;gap:10px}.th{width:48px;height:48px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <header>
+      <h1>Player<b>.</b></h1>
+      <div style="display:flex;gap:6px">
+        <button id="addBtn" class="pri">+ Add</button>
+        <button id="syncBtn">Sync</button>
+      </div>
+    </header>
+    <div id="stage"><div id="empty">Add some links, then tap one to play.</div></div>
+    <div class="bar">
+      <div class="now" id="now">Nothing playing<small>&nbsp;</small></div>
+      <div class="ctl">
+        <button id="prev" aria-label="Previous">⏮</button>
+        <button id="next" aria-label="Next">⏭</button>
+      </div>
+      <label class="tog"><input type="checkbox" id="auto" checked> Auto-next</label>
+      <label class="tog"><input type="checkbox" id="shuf"> Shuffle</label>
+    </div>
+  </div>
+
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search your list" autocomplete="off">
+  </div>
+  <div class="chips" id="chips"></div>
+  <ol id="list"></ol>
+</div>
+
+<dialog id="addDlg">
+  <h2>Add links</h2>
+  <p>Paste one or many links, one per line (or any text containing links). Mixcloud, NTS episodes, NTS 1/2 live, YouTube, YouTube Music, SoundCloud, Bandcamp. For Bandcamp, pasting the embed code from Share → Embed always works.</p>
+  <textarea id="addTxt" placeholder="https://www.mixcloud.com/NTSRadio/...&#10;https://www.nts.live/shows/.../episodes/...&#10;https://music.youtube.com/watch?v=...&#10;https://artist.bandcamp.com/album/..."></textarea>
+  <div class="row">
+    <button id="addLive">Add NTS 1 + 2 live</button>
+    <button id="addCancel">Cancel</button>
+    <button id="addOk" class="pri">Add</button>
+  </div>
+</dialog>
+
+<dialog id="syncDlg">
+  <h2>Move your list to another device</h2>
+  <p>Your list is saved in this browser only. To get it on your phone: copy the link below and open it there (send it to yourself). It merges into whatever is already on that device.</p>
+  <textarea id="syncTxt" readonly style="min-height:90px"></textarea>
+  <div class="row">
+    <button id="copyUrls">Copy plain URL list</button>
+    <button id="syncClose">Close</button>
+    <button id="copyLink" class="pri">Copy sync link</button>
+  </div>
+</dialog>
+
+<dialog id="bcDlg">
+  <h2>Bandcamp needs the embed code</h2>
+  <p>Bandcamp doesn't let other sites look up an album's player from its page link. On the Bandcamp page, tap Share / Embed → Embed this album → copy the code, and paste it here.</p>
+  <textarea id="bcTxt" placeholder='&lt;iframe style="border: 0; ..." src="https://bandcamp.com/EmbeddedPlayer/album=123456789/..."' style="min-height:110px"></textarea>
+  <div class="row">
+    <a id="bcOpen" target="_blank" rel="noopener"><button type="button">Open on Bandcamp</button></a>
+    <button id="bcCancel">Cancel</button>
+    <button id="bcOk" class="pri">Save</button>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+{
+const KEY='player.items.v1', DEL='player.removed.v1', PREF='player.prefs.v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const SRC={youtube:['YouTube','var(--yt)','YT'],mixcloud:['Mixcloud','var(--mc)','MC'],nts:['NTS','var(--nts)','NTS'],
+  bandcamp:['Bandcamp','var(--bc)','BC'],soundcloud:['SoundCloud','var(--sc)','SC'],live:['Live radio','var(--live)','LIVE'],other:['Link','var(--dim)','?']};
+const LIVE={'nts1':['NTS 1 live','https://stream-relay-geo.ntslive.net/stream'],'nts2':['NTS 2 live','https://stream-relay-geo.ntslive.net/stream2']};
+
+let items=load(KEY,[]), removed=load(DEL,[]), prefs=load(PREF,{auto:true,shuf:false,filter:'all'});
+let cur=null, filter=prefs.filter||'all', q='', hist=[];
+$('#auto').checked=prefs.auto!==false; $('#shuf').checked=!!prefs.shuf;
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)}
+function persist(){save(KEY,items);save(DEL,removed)}
+
+// ---------- parsing ----------
+function parse(raw){
+  raw=raw.trim();
+  let m=raw.match(/bandcamp\.com\/EmbeddedPlayer\/[^"'\s>]*/i);
+  if(m){const a=m[0].match(/(album|track)=(\d+)/i);const link=raw.match(/href="(https?:\/\/[^"]+bandcamp\.com[^"]*)"/i);
+    const title=raw.match(/>([^<>]{2,})<\/a>/);
+    if(a)return{type:'bandcamp',key:{kind:a[1].toLowerCase(),id:a[2]},url:link?link[1]:'https://bandcamp.com/EmbeddedPlayer/'+a[1]+'='+a[2],title:title?title[1]:''}}
+  let u;try{u=new URL(raw)}catch{return null}
+  const h=u.hostname.replace(/^www\.|^m\./,''), p=u.pathname.split('/').filter(Boolean);
+  if(/(^|\.)youtube\.com$|^youtu\.be$|^youtube-nocookie\.com$/.test(h)){
+    let v=u.searchParams.get('v'), list=u.searchParams.get('list');
+    if(h==='youtu.be')v=p[0];
+    if(['shorts','embed','live','v'].includes(p[0]))v=p[1];
+    if(!v&&!list)return null;
+    return{type:'youtube',key:{v,list},url:raw}}
+  if(h==='mixcloud.com'||h==='app.mixcloud.com'){
+    const pp=p.filter(x=>!['live'].includes(x));
+    if(pp.length>=2&&!['discover','tag','search','upload'].includes(pp[0]))return{type:'mixcloud',key:'/'+pp[0]+'/'+pp[1]+'/',url:'https://www.mixcloud.com/'+pp[0]+'/'+pp[1]+'/'};
+    return{type:'other',url:raw}}
+  if(h==='nts.live'){
+    if(p.length===1&&(p[0]==='1'||p[0]==='2'))return{type:'live',key:'nts'+p[0],url:raw,title:LIVE['nts'+p[0]][0]};
+    const i=p.indexOf('episodes');
+    if(p[0]==='shows'&&i>0&&p[i+1])return{type:'nts',key:{show:p[1],ep:p[i+1]},url:'https://www.nts.live/shows/'+p[1]+'/episodes/'+p[i+1]};
+    return{type:'other',url:raw}}
+  if(h==='soundcloud.com'||h==='on.soundcloud.com')return{type:'soundcloud',key:raw.split('?')[0],url:raw};
+  if(/bandcamp\.com$/.test(h))return{type:'bandcamp',key:null,url:raw};
+  if(/\.(mp3|m4a|aac|ogg|opus|wav)(\?|$)/i.test(u.pathname)||/stream/i.test(h))return{type:'live',key:raw,url:raw,title:decodeURIComponent(p.pop()||h)};
+  return{type:'other',url:raw}}
+
+function extractLinks(text){
+  const out=[];
+  // keep whole bandcamp iframe snippets together
+  text=text.replace(/<iframe[^>]*bandcamp\.com\/EmbeddedPlayer[\s\S]*?<\/iframe>/gi,s=>{out.push(s);return ' '});
+  for(const m of text.matchAll(/https?:\/\/[^\s"'<>]+/g))out.push(m[0].replace(/[),.;]+$/,''));
+  return out}
+
+function norm(it){return it.type+':'+(typeof it.key==='object'&&it.key?JSON.stringify(it.key):(it.key||it.url))}
+
+function addMany(text,{silent,prepend}={}){
+  const have=new Set(items.map(norm));let n=0,skip=0;const fresh=[];
+  for(const raw of extractLinks(text)){
+    const it=parse(raw);if(!it){skip++;continue}
+    const k=norm(it);if(have.has(k)){skip++;continue}
+    have.add(k);removed=removed.filter(r=>r!==k);
+    fresh.push({id:Math.random().toString(36).slice(2,10),added:Date.now(),title:'',thumb:'',...it});n++}
+  if(prepend)items.unshift(...fresh);else items.push(...fresh);
+  persist();render();enrichAll();
+  if(!silent)toast(n?`Added ${n}${skip?`, skipped ${skip}`:''}`:'Nothing new to add');
+  return n}
+
+// ---------- metadata ----------
+async function j(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status);return r.json()}
+async function noembed(url){const d=await j('https://noembed.com/embed?url='+encodeURIComponent(url));if(d.error)throw new Error(d.error);return d}
+async function enrich(it){
+  try{
+    if(it.type==='youtube'){
+      if(it.key.v)it.thumb=`https://i.ytimg.com/vi/${it.key.v}/mqdefault.jpg`;
+      const u=it.key.v?'https://www.youtube.com/watch?v='+it.key.v:'https://www.youtube.com/playlist?list='+it.key.list;
+      const d=await j('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u)).catch(()=>noembed(u));it.title=d.title;it.sub=d.author_name;if(d.thumbnail_url&&!it.thumb)it.thumb=d.thumbnail_url}
+    else if(it.type==='mixcloud'){
+      const d=await j('https://api.mixcloud.com'+it.key);it.title=d.name;it.sub=d.user&&d.user.name;it.thumb=d.pictures&&(d.pictures.medium||d.pictures.thumbnail);it.dur=d.audio_length;
+      // NTS has switched off Mixcloud embeds; find the same episode on NTS, which now serves it via SoundCloud
+      if(/^\/ntsradio\//i.test(it.key)){try{
+        const slug=decodeURIComponent(it.key.split('/')[2]);const date=(slug.match(/\d{1,2}(st|nd|rd|th)-[a-z]+-\d{4}$/)||[])[0];
+        const s=await j('https://www.nts.live/api/v2/search?version=2&offset=0&limit=12&types[]=episode&q='+encodeURIComponent(d.name.replace(/\s*-\s*\d.*$/,'')));
+        const res=s.results||[];
+        let hit=res.find(r=>{const a=(r.article&&r.article.path||'').split('/').pop();return a===slug||(date&&a.endsWith(date))});
+        let srcs=hit&&hit.audio_sources;
+        if(!srcs&&date){ // same show, other date: ask NTS for that show's episode on this date
+          const shows=[...new Set(res.map(r=>(r.article&&r.article.path||'').split('/')[2]).filter(Boolean))].slice(0,3);
+          for(const sh of shows){try{const e=await j(`https://www.nts.live/api/v2/shows/${sh}/episodes/${sh}-${date}`);if(e.audio_sources&&e.audio_sources.length){srcs=e.audio_sources;break}}catch{}}}
+        const sc=srcs&&srcs.find(x=>x.source==='soundcloud');if(sc)it.sc=sc.url}catch{}}}
+    else if(it.type==='nts'){
+      const d=await j(`https://www.nts.live/api/v2/shows/${it.key.show}/episodes/${it.key.ep}`);
+      it.title=d.name;it.sub='NTS'+(d.broadcast?' · '+d.broadcast.slice(0,10):'');
+      it.thumb=d.media&&(d.media.picture_small||d.media.picture_medium)||'';
+      const srcs=d.audio_sources||[];
+      const mc=srcs.find(s=>s.source==='mixcloud')||(d.mixcloud?{url:d.mixcloud,source:'mixcloud'}:null);
+      const sc=srcs.find(s=>s.source==='soundcloud');
+      if(mc){const mu=new URL(mc.url);it.mc='/'+mu.pathname.split('/').filter(Boolean).slice(0,2).join('/')+'/'}
+      else if(sc)it.sc=sc.url}
+    else if(it.type==='soundcloud'){const d=await noembed(it.key);it.title=d.title;it.sub=d.author_name;it.thumb=d.thumbnail_url}
+    else if(it.type==='bandcamp'&&!it.title){
+      // Bandcamp offers no cross-site lookup; derive a readable name from the URL
+      try{const u=new URL(it.url);const art=u.hostname.split('.')[0];const p=u.pathname.split('/').filter(Boolean);
+        if(/bandcamp\.com$/.test(u.hostname)&&art!=='bandcamp'){it.sub=art.replace(/-/g,' ');if(p[1])it.title=p[1].replace(/-/g,' ')}}catch{}}
+  }catch(e){it.metaFail=true}
+  it.enriched=true;persist();render()}
+let enriching=false;
+async function enrichAll(){if(enriching)return;enriching=true;
+  for(const it of items)if(!it.enriched)await enrich(it);
+  enriching=false}
+
+// ---------- render ----------
+function label(it){
+  if(it.title)return it.title;
+  if(it.type==='nts')return it.key.ep.replace(/-/g,' ');
+  if(it.type==='mixcloud')return it.key.split('/')[2].replace(/-/g,' ');
+  if(it.type==='youtube')return 'YouTube '+(it.key.v?'video '+it.key.v:'playlist');
+  try{const u=new URL(it.url);return u.hostname.replace('www.','')+u.pathname}catch{return it.url}}
+function playable(it){return it.type==='youtube'||it.type==='mixcloud'||it.type==='soundcloud'||it.type==='live'||(it.type==='bandcamp'&&it.key)||(it.type==='nts')}
+function visible(){return items.filter(it=>(filter==='all'||it.type===filter||(filter==='new'&&!it.done))&&(!q||(label(it)+' '+(it.sub||'')+' '+it.url).toLowerCase().includes(q)))}
+function fmt(s){if(!s)return'';const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h}h ${m}m`:`${m}m`}
+
+function renderChips(){
+  const types=[...new Set(items.map(i=>i.type))];
+  const opts=[['all','All '+items.length],['new','Unplayed'],...types.map(t=>[t,SRC[t][0]])];
+  $('#chips').innerHTML=opts.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${esc(l)}</button>`).join('')}
+function render(){
+  renderChips();
+  const v=visible();
+  $('#list').innerHTML=v.length?v.map(it=>{const s=SRC[it.type]||SRC.other;
+    const warn=it.type==='bandcamp'&&!it.key?'<span class="warn">needs embed code</span>':it.type==='other'?'<span class="warn">opens externally</span>':'';
+    return `<li class="it${cur===it.id?' cur':''}${it.done?' done':''}" data-id="${esc(it.id)}">
+      <div class="th" style="${it.thumb?`background-image:url('${esc(it.thumb)}')`:`background:${s[1]}`}">${it.thumb?'':s[2]}</div>
+      <div><div class="t">${esc(label(it))}</div>
+      <div class="m"><span class="src" style="color:${s[1]}">${s[0]}</span>${it.sub?`<span>${esc(it.sub)}</span>`:''}${it.dur?`<span>${fmt(it.dur)}</span>`:''}${warn}</div></div>
+      <div class="acts"><button data-a="top" aria-label="Move to top" class="hide-s" title="Move to top">↑</button><a href="${esc(it.url)}" target="_blank" rel="noopener" tabindex="-1"><button data-a="open" aria-label="Open original" title="Open original">↗</button></a><button data-a="del" aria-label="Remove" title="Remove">✕</button></div></li>`}).join('')
+    :`<li style="color:var(--dim);padding:20px 8px">${items.length?'No matches.':'Your list is empty. Tap + Add and paste your links.'}</li>`}
+
+// ---------- players ----------
+const scripts={};
+function loadScript(src){return scripts[src]||(scripts[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))}
+let ytReady=null;
+function yt(){return ytReady||(ytReady=new Promise(ok=>{window.onYouTubeIframeAPIReady=ok;loadScript('https://www.youtube.com/iframe_api')}))}
+let ytPlayer=null;
+
+function setNow(it){const s=SRC[it.type]||SRC.other;$('#now').innerHTML=`${esc(label(it))}<small>${s[0]}${it.sub?' · '+esc(it.sub):''}</small>`;
+  document.title=label(it)+' · Player';
+  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:label(it),artist:it.sub||s[0],artwork:it.thumb?[{src:it.thumb,sizes:'320x320'}]:[]});
+    navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1))}catch{}}}
+
+function ended(){const it=items.find(i=>i.id===cur);if(it){it.done=true;persist();render()}if($('#auto').checked)step(1)}
+
+async function play(id,{fromHistory}={}){
+  const it=items.find(i=>i.id===id);if(!it)return;
+  if(it.type==='bandcamp'&&!it.key){openBc(it);return}
+  if(it.type==='other'){window.open(it.url,'_blank');return}
+  if((it.type==='nts'||it.type==='mixcloud')&&!it.enriched)await enrich(it);
+  if(!fromHistory&&cur&&cur!==id)hist.push(cur);
+  cur=id;setNow(it);render();
+  const st=$('#stage');ytPlayer=null;st.innerHTML='';
+  const frame=(src,h)=>{const f=document.createElement('iframe');f.className='embed';f.src=src;f.height=h;f.allow='autoplay; encrypted-media; fullscreen';st.appendChild(f);return f};
+  try{
+  if(it.type==='youtube'){
+    const d=document.createElement('div');d.className='yt';const inner=document.createElement('div');d.appendChild(inner);st.appendChild(d);
+    await yt();
+    const pv={autoplay:1,playsinline:1,rel:0};if(it.key.list){pv.listType='playlist';pv.list=it.key.list}
+    ytPlayer=new YT.Player(inner,{width:'100%',height:'100%',videoId:it.key.v||undefined,playerVars:pv,
+      events:{onReady:e=>e.target.playVideo(),onStateChange:e=>{if(e.data===0){const p=e.target.getPlaylist&&e.target.getPlaylist();if(!p||e.target.getPlaylistIndex()>=p.length-1)ended()}},
+      onError:e=>{toast('YouTube refused to play this one (code '+e.data+'). Skipping.');setTimeout(ended,1500)}}})}
+  else if((it.type==='mixcloud'||it.type==='nts')&&it.sc){
+    const f=frame('https://w.soundcloud.com/player/?auto_play=true&visual=true&url='+encodeURIComponent(it.sc),300);
+    await loadScript('https://w.soundcloud.com/player/api.js');
+    const w=SC.Widget(f);w.bind(SC.Widget.Events.READY,()=>{w.bind(SC.Widget.Events.FINISH,ended);w.play()})}
+  else if(it.type==='mixcloud'||(it.type==='nts'&&it.mc)){
+    const key=it.type==='nts'?it.mc:it.key;
+    const f=frame('https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&autoplay=1&feed='+encodeURIComponent('https://www.mixcloud.com'+key),180);
+    const n=document.createElement('div');n.className='ext';n.style.padding='8px';n.style.fontSize='13px';
+    n.innerHTML=`Blank or "can't find that content"? The uploader has embedding off. <a href="https://www.mixcloud.com${esc(key)}" target="_blank" rel="noopener">Open on Mixcloud</a>`;st.appendChild(n);
+    await loadScript('https://widget.mixcloud.com/media/js/widgetApi.js');
+    const w=Mixcloud.PlayerWidget(f);w.ready.then(()=>{w.events.ended.on(ended);w.play().catch(()=>{})})}
+  else if(it.type==='soundcloud'){
+    const url=it.key;
+    const f=frame('https://w.soundcloud.com/player/?auto_play=true&visual=true&url='+encodeURIComponent(url),300);
+    await loadScript('https://w.soundcloud.com/player/api.js');
+    const w=SC.Widget(f);w.bind(SC.Widget.Events.READY,()=>{w.bind(SC.Widget.Events.FINISH,ended);w.play()})}
+  else if(it.type==='nts'){
+    st.innerHTML=`<div class="ext">Couldn't find the audio for this NTS episode automatically.<br><a href="${esc(it.url)}" target="_blank" rel="noopener">Open it on nts.live</a> — or add its Mixcloud link instead.</div>`}
+  else if(it.type==='bandcamp'){
+    frame(`https://bandcamp.com/EmbeddedPlayer/${it.key.kind}=${it.key.id}/size=large/bgcol=111214/linkcol=ff5a36/artwork=small/tracklist=true/transparent=true/`,it.key.kind==='album'?420:150)}
+  else if(it.type==='live'){
+    const src=LIVE[it.key]?LIVE[it.key][1]:it.key;
+    const a=document.createElement('audio');a.controls=true;a.autoplay=true;a.src=src;a.style.cssText='width:100%;display:block;padding:14px;background:#111';
+    a.onended=ended;a.onerror=()=>toast('Stream failed to load');st.appendChild(a);a.play().catch(()=>toast('Tap play to start'))}
+  }catch(e){st.innerHTML=`<div class="ext">The player failed to load. <a href="${esc(it.url)}" target="_blank" rel="noopener">Open original</a></div>`}
+  try{document.querySelector('li.cur')?.scrollIntoView({block:'nearest'})}catch{}}
+
+function step(dir){
+  const v=visible().filter(playable);if(!v.length)return;
+  if(dir<0&&hist.length){play(hist.pop(),{fromHistory:true});return}
+  if($('#shuf').checked&&dir>0){const pool=v.filter(i=>i.id!==cur&&!i.done);const pick=(pool.length?pool:v)[Math.floor(Math.random()*(pool.length||v.length))];play(pick.id);return}
+  const i=v.findIndex(x=>x.id===cur);const n=v[(i+dir+v.length)%v.length];play(n.id)}
+
+// ---------- bandcamp fixer ----------
+let bcItem=null;
+function openBc(it){bcItem=it;$('#bcTxt').value='';$('#bcOpen').href=it.url;$('#bcDlg').showModal()}
+$('#bcOk').onclick=()=>{const p=parse($('#bcTxt').value);if(!p||p.type!=='bandcamp'||!p.key){toast("That doesn't look like Bandcamp embed code");return}
+  bcItem.key=p.key;if(p.title&&!bcItem.title)bcItem.title=p.title;persist();$('#bcDlg').close();play(bcItem.id)};
+$('#bcCancel').onclick=()=>$('#bcDlg').close();
+
+// ---------- sync via link ----------
+const b64u={enc:b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+  dec:s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))};
+function exportLines(){return items.map(it=>it.type==='bandcamp'&&it.key&&!/bandcamp\.com\/(album|track)\//.test(it.url)?`<iframe src="https://bandcamp.com/EmbeddedPlayer/${it.key.kind}=${it.key.id}/"></iframe>`:
+  it.type==='bandcamp'&&it.key?`${it.url} <iframe src="https://bandcamp.com/EmbeddedPlayer/${it.key.kind}=${it.key.id}/"></iframe>`:it.url).join('\n')}
+async function pack(text){
+  if('CompressionStream' in window){const s=new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u.enc(await new Response(s).arrayBuffer())}
+  return 'p'+b64u.enc(new TextEncoder().encode(text))}
+async function unpack(s){const b=b64u.dec(s.slice(1));
+  if(s[0]==='z'){const st=new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new Response(st).text()}
+  return new TextDecoder().decode(b)}
+async function syncLink(){return location.origin+location.pathname+'#import='+await pack(exportLines())}
+$('#syncBtn').onclick=async()=>{$('#syncTxt').value=items.length?await syncLink():'Your list is empty.';$('#syncDlg').showModal()};
+$('#copyLink').onclick=async()=>{try{await navigator.clipboard.writeText($('#syncTxt').value);toast('Link copied. Open it on your other device.')}catch{$('#syncTxt').select();toast('Select and copy the text above')}};
+$('#copyUrls').onclick=async()=>{try{await navigator.clipboard.writeText(exportLines());toast('URL list copied')}catch{$('#syncTxt').value=exportLines();$('#syncTxt').select()}};
+$('#syncClose').onclick=()=>$('#syncDlg').close();
+
+async function checkHash(){
+  const m=location.hash.match(/^#import=(.+)$/);if(!m)return;
+  try{const txt=await unpack(m[1]);const n=addMany(txt,{silent:true});toast(n?`Imported ${n} links`:'Already had everything in that link')}catch{toast('That sync link looks broken')}
+  history.replaceState(null,'',location.pathname)}
+
+// optional seed list shipped next to the page (list.txt)
+async function seed(){
+  try{const r=await fetch('list.txt',{cache:'no-store'});if(!r.ok)return;const txt=await r.text();
+    const have=new Set(items.map(norm)), rm=new Set(removed);
+    const fresh=extractLinks(txt).filter(l=>{const p=parse(l);return p&&!have.has(norm(p))&&!rm.has(norm(p))});
+    if(fresh.length){const n=addMany(fresh.join('\n'),{silent:true,prepend:true});if(n)toast(`${n} new from your feeds`)}}catch{}}
+
+// ---------- events ----------
+$('#list').addEventListener('click',e=>{
+  const li=e.target.closest('li.it');if(!li)return;const id=li.dataset.id;const a=e.target.closest('[data-a]')?.dataset.a;
+  if(a==='open')return;
+  if(a==='del'){const i=items.findIndex(x=>x.id===id);if(i<0)return;const [it]=items.splice(i,1);removed.push(norm(it));persist();render();
+    lastDel={it,i};toast('Removed. Press Z or tap Add → paste to restore');return}
+  if(a==='top'){const i=items.findIndex(x=>x.id===id);items.unshift(...items.splice(i,1));persist();render();return}
+  play(id)});
+let lastDel=null;
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;
+  if(e.key==='z'&&lastDel){items.splice(lastDel.i,0,lastDel.it);removed=removed.filter(r=>r!==norm(lastDel.it));lastDel=null;persist();render();toast('Restored')}
+  if(e.key==='n')step(1);if(e.key==='p')step(-1)});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;prefs.filter=filter;save(PREF,prefs);render()});
+$('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
+$('#auto').onchange=e=>{prefs.auto=e.target.checked;save(PREF,prefs)};
+$('#shuf').onchange=e=>{prefs.shuf=e.target.checked;save(PREF,prefs)};
+$('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);
+$('#addBtn').onclick=()=>{$('#addTxt').value='';$('#addDlg').showModal();setTimeout(()=>$('#addTxt').focus(),50)};
+$('#addCancel').onclick=()=>$('#addDlg').close();
+$('#addOk').onclick=()=>{addMany($('#addTxt').value);$('#addDlg').close()};
+$('#addLive').onclick=()=>{addMany('https://www.nts.live/1\nhttps://www.nts.live/2');$('#addDlg').close()};
+window.addEventListener('hashchange',checkHash);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)seed()});
+
+render();checkHash().then(seed).then(enrichAll);
+if(!items.length)setTimeout(()=>{},0);
+}
+</script>
+</body>
+</html>

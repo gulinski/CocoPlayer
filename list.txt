@@ -1,0 +1,2 @@
+# Optional starting list. One link per line; lines starting with # are ignored.
+# Anything here is added to the player on every device the first time it loads.
