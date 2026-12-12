@@ -1,2 +1,32 @@
-# Optional starting list. One link per line; lines starting with # are ignored.
-# Anything here is added to the player on every device the first time it loads.
+# Generated from feeds.json by scripts/build_list.py. Edits below are kept.
+https://bandcamp.com/jamesrollo
+https://theblackdog.bandcamp.com/album/my-brutal-life-ambient-mixes-box-set-1
+https://radiodijoncampus.com/programmes/
+https://lagoss.bandcamp.com/album/m-sica-para-pl-tanos
+https://bodegasystem.bandcamp.com/album/mausoleum-options
+https://www.mixcloud.com/MysteriousAlloys/mysterious-alloys-26-volume-one/
+https://worldofequip.bandcamp.com/album/the-anglers-dream
+https://hashmandeejay.bandcamp.com/
+https://noodsradio.com/shows/strange-places-21st-september-25
+https://www.google.com/search?q=rinse%20sgamo&ie=utf-8&oe=utf-8#fpstate=ive&vld=cid:0cbf0574,vid:CjMJU5ybXqs,st:0
+https://kioskradio.com/episode/2025-01-22/gyatso
+https://www.nts.live/shows/pender-street-steppers/episodes/pender-street-steppers-25th-june-2024
+https://lyl.live/episode/trama-xiv-tempestarii
+https://www.google.com/search?client=firefox-b-d&q=Mondsee+Variations
+https://ariel-kalma.bandcamp.com/album/ariel-kalma-asa-tone
+https://www.google.com/search?client=firefox-b-d&q=+Tropical+Moon+-+Data+Bank#fpstate=ive&vld=cid:2fb75900,vid:8unIsmx-Atw,st:0
+https://www.youtube.com/watch?v=wQeNHAjC6ro
+https://balmat.bandcamp.com/album/psychic-geography
+https://materialmusicgroup.bandcamp.com/album/a-love-from-outer-space
+https://goptun.bandcamp.com/album/gop-edits-vol-1
+https://neversleeplife.bandcamp.com/
+https://www.dublab.com/
+https://anarchiveslabel.bandcamp.com/album/dioramas
+https://mississippirecords.bandcamp.com/album/chambacu
+https://intlanthem.bandcamp.com/album/recordings-from-the-land-islands
+https://blacktruffle.bandcamp.com/music
+https://blacktruffle.bandcamp.com/album/vrindavan-1982
+https://www.nts.live/shows/guests/episodes/michael-tanner-cantus-orbis-28th-november-2016
+https://www.lacetra.com/discographie/
+https://kioskradio.com/episode/2023-04-17/deep-space-series-w-ridoe
+https://lyl.live/episode/asowt-6
