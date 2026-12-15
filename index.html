@@ -164,7 +164,12 @@ function parse(raw){
     const title=raw.match(/>([^<>]{2,})<\/a>/);
     if(a)return{type:'bandcamp',key:{kind:a[1].toLowerCase(),id:a[2]},url:link?link[1]:'https://bandcamp.com/EmbeddedPlayer/'+a[1]+'='+a[2],title:title?title[1]:''}}
   let u;try{u=new URL(raw)}catch{return null}
+  // links annotated by the feed job: #via=<embeddable url> or Bandcamp #album=ID
+  const via=u.hash.match(/[#&]via=([^&]+)/);
+  if(via){const inner=parse(decodeURIComponent(via[1]));if(inner&&inner.type!=='other')return{...inner,url:raw.split('#')[0],title:inner.title||''}}
   const h=u.hostname.replace(/^www\.|^m\./,''), p=u.pathname.split('/').filter(Boolean);
+  // Google search results that point at a YouTube video (vid:XXXXXXXXXXX)
+  if(/^google\./.test(h)){const v=decodeURIComponent(raw).match(/vid:([\w-]{11})/);if(v)return{type:'youtube',key:{v:v[1]},url:raw};return{type:'other',url:raw}}
   if(/(^|\.)youtube\.com$|^youtu\.be$|^youtube-nocookie\.com$/.test(h)){
     let v=u.searchParams.get('v'), list=u.searchParams.get('list');
     if(h==='youtu.be')v=p[0];
@@ -181,7 +186,8 @@ function parse(raw){
     if(p[0]==='shows'&&i>0&&p[i+1])return{type:'nts',key:{show:p[1],ep:p[i+1]},url:'https://www.nts.live/shows/'+p[1]+'/episodes/'+p[i+1]};
     return{type:'other',url:raw}}
   if(h==='soundcloud.com'||h==='on.soundcloud.com')return{type:'soundcloud',key:raw.split('?')[0],url:raw};
-  if(/bandcamp\.com$/.test(h))return{type:'bandcamp',key:null,url:raw};
+  if(/bandcamp\.com$/.test(h)){const b=u.hash.match(/(album|track)=(\d+)/);return{type:'bandcamp',key:b?{kind:b[1],id:b[2]}:null,url:raw.split('#')[0]}}
+  if(/api\.soundcloud\.com$/.test(h)&&/^\/tracks\//.test(u.pathname))return{type:'soundcloud',key:raw,url:raw};
   if(/\.(mp3|m4a|aac|ogg|opus|wav)(\?|$)/i.test(u.pathname)||/stream/i.test(h))return{type:'live',key:raw,url:raw,title:decodeURIComponent(p.pop()||h)};
   return{type:'other',url:raw}}
 
@@ -199,6 +205,9 @@ function addMany(text,{silent,prepend}={}){
   for(const raw of extractLinks(text)){
     const it=parse(raw);if(!it){skip++;continue}
     const k=norm(it);if(have.has(k)){skip++;continue}
+    const base=s=>String(s).split('#')[0].replace(/\/$/,'');
+    const weak=items.find(x=>base(x.url)===base(it.url)&&(x.type==='other'||(x.type==='bandcamp'&&!x.key))&&(it.type!=='other')&&!(it.type==='bandcamp'&&!it.key));
+    if(weak){removed=removed.filter(r=>r!==norm(weak));Object.assign(weak,it,{title:weak.type===it.type?weak.title:'',thumb:'',enriched:false,metaFail:false});have.add(k);n++;continue}
     have.add(k);removed=removed.filter(r=>r!==k);
     fresh.push({id:Math.random().toString(36).slice(2,10),added:Date.now(),title:'',thumb:'',...it});n++}
   if(prepend)items.unshift(...fresh);else items.push(...fresh);

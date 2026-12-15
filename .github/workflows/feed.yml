@@ -4,7 +4,7 @@ on:
     - cron: "17 * * * *"   # hourly
   workflow_dispatch:
   push:
-    paths: [feeds.json]
+    paths: [feeds.json, extra.txt, scripts/**, .github/workflows/feed.yml]
 permissions:
   contents: write
 jobs:
@@ -22,5 +22,5 @@ jobs:
         run: |
           git config user.name "list-bot"
           git config user.email "list-bot@users.noreply.github.com"
-          git add list.txt
+          git add list.txt resolved.json
           git diff --cached --quiet || (git commit -m "Update list" && git push)
