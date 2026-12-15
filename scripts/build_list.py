@@ -14,8 +14,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 cfg = json.load(open(os.path.join(ROOT, "feeds.json")))
 UA = {"User-Agent": "personal-player-feed/1.0"}
 
+import http.cookiejar
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
 def get(url):
-    return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read()
+    return OPENER.open(urllib.request.Request(url, headers=UA), timeout=30).read()
 
 def pinboard():
     user, tag = cfg.get("pinboard_user", "").strip(), cfg.get("pinboard_tag", "").strip()
